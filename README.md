@@ -3,8 +3,9 @@
 A seeded maze-escape game in plain static files: no build step, no network,
 no dependencies. Clear three mazes against the clock. Each maze hides a
 **KEY**, a locked **GATE** that truly seals the way out, and an **EXIT**
-beacon. Your lantern lifts the fog as you walk, and the map in the right
-rail fills in cell by cell — the run is timed, every move is counted, and
+beacon. Your lantern lifts the fog as you walk — light spreads through
+openings, never through walls — and the map in the right rail fills in
+cell by cell. The run is timed, every move is counted, and
 the results frame shows the full score arithmetic.
 
 ## Play
