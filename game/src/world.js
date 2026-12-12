@@ -4,7 +4,7 @@
 // exact code the browser plays.
 
 import { SCORE, TIERS } from './config.js';
-import { buildMaze, coordsOf, indexOf, shortestPath, wallBetween } from './maze.js';
+import { DIRS, buildMaze, coordsOf, indexOf, shortestPath, wallBetween } from './maze.js';
 import { streamFor } from './random.js';
 
 export class World {
@@ -63,17 +63,35 @@ export class World {
     return this.optimals.reduce((sum, value) => sum + value, 0);
   }
 
+  /**
+   * Lantern reveal: light spreads through openings, never through walls.
+   * An orthogonal neighbour is seen only if the way is open; a diagonal
+   * only around an open corner; at radius >= 2 the light also sights two
+   * cells down a straight open corridor. (The old radius disc leaked
+   * through walls, so maze 1's map saturated at ~83% by clear.)
+   */
   reveal() {
     const { x, y } = coordsOf(this.maze, this.player);
     const radius = TIERS[this.tier].lantern;
-    const reach = Math.ceil(radius);
-    for (let dy = -reach; dy <= reach; dy += 1) {
-      for (let dx = -reach; dx <= reach; dx += 1) {
-        if (Math.hypot(dx, dy) > radius) continue;
-        const nx = x + dx;
-        const ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= this.maze.cols || ny >= this.maze.rows) continue;
-        this.explored.add(indexOf(this.maze, nx, ny));
+    const open = (cx, cy, dir) => !wallBetween(this.maze, cx, cy, dir);
+    const add = (cx, cy) => {
+      if (cx < 0 || cy < 0 || cx >= this.maze.cols || cy >= this.maze.rows) return;
+      this.explored.add(indexOf(this.maze, cx, cy));
+    };
+    add(x, y);
+    for (const dir of DIRS) {
+      if (!open(x, y, dir)) continue;
+      add(x + dir.dx, y + dir.dy);
+      if (radius >= 2 && open(x + dir.dx, y + dir.dy, dir)) {
+        add(x + 2 * dir.dx, y + 2 * dir.dy);
+      }
+      if (radius >= Math.SQRT2) {
+        for (const perp of DIRS) {
+          if (perp.dx * dir.dx + perp.dy * dir.dy !== 0) continue;
+          if (open(x + dir.dx, y + dir.dy, perp)) {
+            add(x + dir.dx + perp.dx, y + dir.dy + perp.dy);
+          }
+        }
       }
     }
   }

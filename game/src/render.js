@@ -4,7 +4,7 @@
 // minimap, the objective checklist, the seed and the buttons. The maze is
 // on screen from the first frame; there is no menu cover.
 
-import { COLORS, TAGLINE, TIERS, TITLE, VIEW } from './config.js';
+import { COLORS, TIERS, TITLE, VIEW } from './config.js';
 import { coordsOf, wallBetween, DIRS } from './maze.js';
 import { formatTime } from './world.js';
 
@@ -57,39 +57,40 @@ function text(ctx, value, x, y, size, color, align = 'left', weight = 700) {
   ctx.fillText(value, x, y);
 }
 
-function wrap(ctx, value, x, y, maxWidth, size, color, lineHeight) {
-  ctx.font = `600 ${size}px "Segoe UI", system-ui, sans-serif`;
+function wrap(ctx, value, x, y, maxWidth, size, color, lineHeight, weight = 600) {
+  ctx.font = `${weight} ${size}px "Segoe UI", system-ui, sans-serif`;
   const words = value.split(' ');
   let line = '';
   let cursor = y;
   for (const word of words) {
     const trial = line ? `${line} ${word}` : word;
     if (ctx.measureText(trial).width > maxWidth && line) {
-      text(ctx, line, x, cursor, size, color, 'left', 600);
+      text(ctx, line, x, cursor, size, color, 'left', weight);
       line = word;
       cursor += lineHeight;
     } else {
       line = trial;
     }
   }
-  if (line) text(ctx, line, x, cursor, size, color, 'left', 600);
+  if (line) text(ctx, line, x, cursor, size, color, 'left', weight);
   return cursor + lineHeight;
 }
 
 function drawTopBar(ctx, world) {
+  // Judged surface first: at the 256x160 thumbnail (stage / 5) the title
+  // and the three counter values must still read, so they are sized for
+  // that scale and everything smaller was cut from this bar.
   ctx.fillStyle = COLORS.panel;
   ctx.fillRect(0, 0, VIEW.width, LAYOUT.topBar);
   ctx.fillStyle = COLORS.exit;
   ctx.beginPath();
-  ctx.arc(34, 29, 13, 0, Math.PI * 2);
+  ctx.arc(32, 29, 15, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = COLORS.field;
   ctx.beginPath();
-  ctx.arc(34, 29, 6, 0, Math.PI * 2);
+  ctx.arc(32, 29, 7, 0, Math.PI * 2);
   ctx.fill();
-  text(ctx, TITLE, 58, 24, 27, COLORS.text);
-  text(ctx, TAGLINE, 59, 46, 15, COLORS.muted, 'left', 600);
-  text(ctx, TIERS[world.tier].name, 430, 29, 21, COLORS.lantern, 'center');
+  text(ctx, TITLE, 56, 30, 34, COLORS.text, 'left', 900);
 
   const counters = [
     ['TIME', formatTime(world.elapsed)],
@@ -97,15 +98,15 @@ function drawTopBar(ctx, world) {
     ['MAP', `${world.mapPercent}%`],
   ];
   counters.forEach(([label, value], i) => {
-    const x = 806 + i * 156;
-    roundRect(ctx, x, 8, 144, 42, 9);
+    const x = 452 + i * 278;
+    roundRect(ctx, x, 6, 264, 46, 10);
     ctx.fillStyle = '#0d1425';
     ctx.fill();
     ctx.strokeStyle = COLORS.panelEdge;
     ctx.lineWidth = 2;
     ctx.stroke();
-    text(ctx, label, x + 10, 29, 13, COLORS.muted);
-    text(ctx, value, x + 134, 29, 25, COLORS.text, 'right');
+    text(ctx, label, x + 16, 30, 19, COLORS.lantern, 'left', 900);
+    text(ctx, value, x + 248, 30, 34, COLORS.text, 'right', 900);
   });
 }
 
@@ -185,6 +186,23 @@ function cellCentre(geo, maze, index) {
   return { x: geo.x + (x + 0.5) * geo.cell, y: geo.y + (y + 0.5) * geo.cell };
 }
 
+/** Big beacon label on a dark pill, sized to read at 256x160. The pill is
+ * clamped inside the maze box so edge-column beacons never clip. */
+function beaconLabel(ctx, value, x, y, size, color, geo) {
+  ctx.font = `900 ${size}px "Segoe UI", system-ui, sans-serif`;
+  const w = ctx.measureText(value).width + size * 0.7;
+  const cx = geo
+    ? Math.min(geo.x + geo.w - w / 2 - 4, Math.max(geo.x + w / 2 + 4, x))
+    : x;
+  ctx.fillStyle = 'rgba(8,12,22,0.88)';
+  roundRect(ctx, cx - w / 2, y - size * 0.72, w, size * 1.44, size * 0.4);
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  text(ctx, value, cx, y + 1, size, color, 'center', 900);
+}
+
 function drawExit(ctx, world, geo, now) {
   const { maze } = world;
   const c = cellCentre(geo, maze, maze.exit);
@@ -206,9 +224,9 @@ function drawExit(ctx, world, geo, now) {
   ctx.beginPath();
   ctx.arc(c.x + cell * 0.10, c.y + cell * 0.05, Math.max(2, cell * 0.05), 0, Math.PI * 2);
   ctx.fill();
-  if (cell >= 34) {
-    text(ctx, 'EXIT', c.x, Math.max(geo.y + 16, c.y - cell * 0.52), Math.max(13, cell * 0.34), COLORS.exit, 'center', 900);
-  }
+  const exitSize = Math.max(20, Math.min(36, cell * 0.52));
+  beaconLabel(ctx, 'EXIT', c.x, Math.max(geo.y + exitSize * 0.8, c.y - cell * 0.62),
+    exitSize, COLORS.exit, geo);
 }
 
 function drawKeyAndGate(ctx, world, geo, now) {
@@ -228,7 +246,9 @@ function drawKeyAndGate(ctx, world, geo, now) {
     ctx.moveTo(c.x + cell * 0.20, c.y + cell * 0.20 + bob);
     ctx.lineTo(c.x + cell * 0.30, c.y + cell * 0.12 + bob);
     ctx.stroke();
-    if (cell >= 40) text(ctx, 'KEY', c.x, Math.max(geo.y + 15, c.y - cell * 0.42), cell * 0.30, COLORS.key, 'center', 900);
+    const keySize = Math.max(19, Math.min(34, cell * 0.48));
+    beaconLabel(ctx, 'KEY', c.x, Math.max(geo.y + keySize * 0.8, c.y - cell * 0.58),
+      keySize, COLORS.key, geo);
   }
   const g = cellCentre(geo, maze, maze.gate);
   if (world.gateOpen) {
@@ -253,7 +273,9 @@ function drawKeyAndGate(ctx, world, geo, now) {
     ctx.moveTo(g.x - cell * 0.42, g.y);
     ctx.lineTo(g.x + cell * 0.42, g.y);
     ctx.stroke();
-    if (cell >= 40) text(ctx, 'GATE', g.x, Math.max(geo.y + 15, g.y - cell * 0.56), cell * 0.28, COLORS.gate, 'center', 900);
+    const gateSize = Math.max(19, Math.min(34, cell * 0.48));
+    beaconLabel(ctx, 'GATE', g.x, Math.max(geo.y + gateSize * 0.8, g.y - cell * 0.66),
+      gateSize, COLORS.gate, geo);
   }
 }
 
@@ -342,8 +364,10 @@ function drawRail(ctx, world, best) {
   ctx.strokeStyle = COLORS.panelEdge;
   ctx.lineWidth = 2;
   ctx.stroke();
-  text(ctx, 'MAP FILLS AS YOU GO', rail.x + 16, 92, 14, COLORS.muted);
-  text(ctx, `${world.mapPercent}%`, rail.x + rail.w - 16, 92, 24, COLORS.lantern, 'right', 900);
+  // Rail microtext cut or enlarged: no line here is below 17px, and the
+  // duplicated MAP % / "map fills" caption are gone (the top-bar MAP
+  // counter and the minimap itself carry that).
+  text(ctx, TIERS[world.tier].name, rail.x + 16, 92, 25, COLORS.lantern, 'left', 900);
   let y = drawMinimap(ctx, world);
 
   const goals = [
@@ -355,42 +379,43 @@ function drawRail(ctx, world, best) {
     ctx.strokeStyle = done ? COLORS.good : color;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(rail.x + 30, y + 12, 10, 0, Math.PI * 2);
+    ctx.arc(rail.x + 30, y + 14, 12, 0, Math.PI * 2);
     ctx.stroke();
     if (done) {
       ctx.strokeStyle = COLORS.good;
       ctx.beginPath();
-      ctx.moveTo(rail.x + 24, y + 12);
-      ctx.lineTo(rail.x + 28, y + 17);
-      ctx.lineTo(rail.x + 37, y + 6);
+      ctx.moveTo(rail.x + 23, y + 14);
+      ctx.lineTo(rail.x + 28, y + 20);
+      ctx.lineTo(rail.x + 38, y + 7);
       ctx.stroke();
     }
-    text(ctx, label, rail.x + 52, y + 12, 20, done ? COLORS.good : COLORS.text, 'left', 800);
-    y += 34;
+    text(ctx, label, rail.x + 54, y + 14, 25, done ? COLORS.good : COLORS.text, 'left', 900);
+    y += 40;
   }
-  y += 8;
-  text(ctx, `SEED ${world.seed}`, rail.x + 16, y, 19, COLORS.text, 'left', 800);
-  text(ctx, best ? `BEST ${formatTime(best)}` : 'BEST —', rail.x + rail.w - 16, y, 19, COLORS.muted, 'right', 800);
-  y += 26;
-  const splits = world.splits.map((split) => `M${split.tier + 1} ${formatTime(split.seconds)}`);
-  text(ctx, splits.length ? splits.join('   ') : 'No maze cleared yet', rail.x + 16, y, 16, COLORS.muted, 'left', 600);
-  y += 30;
-  y = wrap(ctx, world.message, rail.x + 16, y, rail.w - 32, 17, COLORS.lantern, 22);
   y += 10;
-  y = wrap(ctx, 'Arrows/WASD move · click a cell to walk. N seed · R replay · P pause · H help.',
-    rail.x + 16, y, rail.w - 32, 14, COLORS.muted, 19);
+  text(ctx, `SEED ${world.seed}`, rail.x + 16, y, 23, COLORS.text, 'left', 900);
+  text(ctx, best ? `BEST ${formatTime(best)}` : 'BEST —', rail.x + rail.w - 16, y, 23, COLORS.muted, 'right', 800);
+  y += 32;
+  const splits = world.splits.map((split) => `M${split.tier + 1} ${formatTime(split.seconds).slice(0, -2)}`);
+  text(ctx, splits.length ? splits.join('  ') : 'No maze cleared yet', rail.x + 16, y, 17, COLORS.muted, 'left', 700);
+  y += 36;
+  y = wrap(ctx, world.message, rail.x + 16, y, rail.w - 32, 22, COLORS.lantern, 27, 800);
+  y += 8;
+  // One short controls line; N/R/P/H live on the labelled buttons below
+  // and in the H help overlay.
+  text(ctx, 'ARROWS · WASD · CLICK', rail.x + 16, y, 19, COLORS.muted, 'left', 800);
 
-  text(ctx, `OPTIMAL ROUTE ${world.optimalTotal} MOVES`, rail.x + 16, 614, 16, COLORS.muted, 'left', 800);
+  text(ctx, `OPTIMAL ${world.optimalTotal} MOVES`, rail.x + 16, 614, 20, COLORS.muted, 'left', 900);
   for (let tier = 0; tier < TIERS.length; tier += 1) {
     const cx = rail.x + 34 + tier * 62;
     ctx.beginPath();
-    ctx.arc(cx, 642, 13, 0, Math.PI * 2);
+    ctx.arc(cx, 642, 15, 0, Math.PI * 2);
     ctx.fillStyle = world.splits.length > tier ? COLORS.good
       : tier === world.tier ? COLORS.exit : '#1c2947';
     ctx.fill();
-    text(ctx, String(tier + 1), cx, 642, 15, '#0b0f1a', 'center', 900);
+    text(ctx, String(tier + 1), cx, 642, 18, '#0b0f1a', 'center', 900);
   }
-  text(ctx, 'of 3 mazes', rail.x + 196, 642, 14, COLORS.muted, 'left', 600);
+  text(ctx, 'of 3', rail.x + 196, 642, 19, COLORS.muted, 'left', 700);
 
   for (const button of BUTTONS) {
     roundRect(ctx, button.x, button.y, button.w, button.h, 9);
@@ -400,39 +425,39 @@ function drawRail(ctx, world, best) {
     ctx.lineWidth = 2;
     ctx.stroke();
     const label = button.id === 'pause' && world.paused ? 'RESUME' : button.label;
-    text(ctx, label, button.x + button.w / 2, button.y + button.h / 2, 17, COLORS.text, 'center', 800);
+    text(ctx, label, button.x + button.w / 2, button.y + button.h / 2, 20, COLORS.text, 'center', 900);
   }
 }
 
 function drawResults(ctx, world) {
   const score = world.scoreBreakdown();
-  const x = 250;
-  const y = 150;
-  const w = 560;
-  const h = 500;
+  const x = 230;
+  const y = 140;
+  const w = 600;
+  const h = 520;
   ctx.fillStyle = 'rgba(8,12,22,0.92)';
   roundRect(ctx, x, y, w, h, 18);
   ctx.fill();
   ctx.strokeStyle = COLORS.exit;
   ctx.lineWidth = 3;
   ctx.stroke();
-  text(ctx, 'ESCAPED — 3 MAZES CLEAR', x + w / 2, y + 44, 30, COLORS.lantern, 'center', 900);
-  text(ctx, `SEED ${world.seed}`, x + w / 2, y + 78, 17, COLORS.muted, 'center', 700);
+  text(ctx, 'ESCAPED — 3 MAZES CLEAR', x + w / 2, y + 46, 35, COLORS.lantern, 'center', 900);
+  text(ctx, `SEED ${world.seed}`, x + w / 2, y + 84, 20, COLORS.muted, 'center', 800);
 
-  let row = y + 122;
-  text(ctx, 'MAZE', x + 44, row, 16, COLORS.muted);
-  text(ctx, 'TIME', x + 190, row, 16, COLORS.muted, 'right');
-  text(ctx, 'MOVES', x + 300, row, 16, COLORS.muted, 'right');
-  text(ctx, 'OPTIMAL', x + 410, row, 16, COLORS.muted, 'right');
-  text(ctx, 'MAP', x + w - 44, row, 16, COLORS.muted, 'right');
-  row += 30;
+  let row = y + 128;
+  text(ctx, 'MAZE', x + 44, row, 19, COLORS.muted, 'left', 900);
+  text(ctx, 'TIME', x + 210, row, 19, COLORS.muted, 'right', 900);
+  text(ctx, 'MOVES', x + 330, row, 19, COLORS.muted, 'right', 900);
+  text(ctx, 'OPTIMAL', x + 450, row, 19, COLORS.muted, 'right', 900);
+  text(ctx, 'MAP', x + w - 44, row, 19, COLORS.muted, 'right', 900);
+  row += 34;
   for (const split of world.splits) {
-    text(ctx, `Maze ${split.tier + 1}`, x + 44, row, 20, COLORS.text);
-    text(ctx, formatTime(split.seconds), x + 190, row, 20, COLORS.text, 'right');
-    text(ctx, String(split.moves), x + 300, row, 20, COLORS.text, 'right');
-    text(ctx, String(split.optimal), x + 410, row, 20, COLORS.text, 'right');
-    text(ctx, `${split.mapPercent}%`, x + w - 44, row, 20, COLORS.text, 'right');
-    row += 32;
+    text(ctx, `Maze ${split.tier + 1}`, x + 44, row, 23, COLORS.text, 'left', 800);
+    text(ctx, formatTime(split.seconds), x + 210, row, 23, COLORS.text, 'right', 800);
+    text(ctx, String(split.moves), x + 330, row, 23, COLORS.text, 'right', 800);
+    text(ctx, String(split.optimal), x + 450, row, 23, COLORS.text, 'right', 800);
+    text(ctx, `${split.mapPercent}%`, x + w - 44, row, 23, COLORS.text, 'right', 800);
+    row += 36;
   }
   row += 8;
   ctx.strokeStyle = COLORS.panelEdge;
@@ -447,11 +472,11 @@ function drawResults(ctx, world) {
     [`Score ${score.base} − 4×${score.seconds}s − 3×${score.extraMoves} extra + 5×${score.averageMapPercent}% map`, ''],
   ];
   for (const [line] of lines) {
-    text(ctx, line, x + w / 2, row, 19, COLORS.text, 'center', 700);
-    row += 30;
+    text(ctx, line, x + w / 2, row, 22, COLORS.text, 'center', 800);
+    row += 34;
   }
-  text(ctx, `SCORE ${score.total}`, x + w / 2, row + 18, 46, COLORS.exit, 'center', 900);
-  text(ctx, 'N — new seed · R — replay this seed', x + w / 2, y + h - 30, 17, COLORS.muted, 'center', 700);
+  text(ctx, `SCORE ${score.total}`, x + w / 2, row + 22, 58, COLORS.exit, 'center', 900);
+  text(ctx, 'N — new seed · R — replay this seed', x + w / 2, y + h - 32, 20, COLORS.muted, 'center', 800);
 }
 
 function drawOverlay(ctx, world, ui) {
@@ -459,7 +484,7 @@ function drawOverlay(ctx, world, ui) {
     ctx.fillStyle = 'rgba(8,12,22,0.55)';
     ctx.fillRect(LAYOUT.mazeBox.x, 330, LAYOUT.mazeBox.w, 110);
     text(ctx, `MAZE ${world.tier + 1} CLEAR`, 500, 372, 44, COLORS.lantern, 'center', 900);
-    text(ctx, world.message, 500, 414, 20, COLORS.text, 'center', 700);
+    text(ctx, world.message, 500, 414, 23, COLORS.text, 'center', 800);
   }
   if (world.phase === 'done') drawResults(ctx, world);
   if (world.paused) {
@@ -499,9 +524,10 @@ export function draw(ctx, world, ui, now) {
   roundRect(ctx, geo.x - 10, geo.y - 10, geo.w + 20, geo.h + 20, 14);
   ctx.fill();
   drawFloors(ctx, world, geo);
+  drawWalls(ctx, world, geo);
+  // Beacons and their label pills draw over the walls, never under them.
   drawExit(ctx, world, geo, now);
   drawKeyAndGate(ctx, world, geo, now);
-  drawWalls(ctx, world, geo);
   drawPlayer(ctx, world, geo, now);
 
   for (const particle of world.particles) {
@@ -515,10 +541,10 @@ export function draw(ctx, world, ui, now) {
   ctx.globalAlpha = 1;
   for (const popup of world.popups) {
     ctx.globalAlpha = Math.min(1, popup.life);
-    text(ctx, popup.text,
-      Math.min(geo.x + geo.w - 90, Math.max(geo.x + 90, geo.x + popup.x * geo.cell)),
-      Math.max(geo.y + 24, geo.y + popup.y * geo.cell),
-      Math.max(18, geo.cell * 0.42), COLORS.lantern, 'center', 900);
+    beaconLabel(ctx, popup.text,
+      geo.x + popup.x * geo.cell,
+      Math.max(geo.y + 26, geo.y + popup.y * geo.cell),
+      Math.max(22, geo.cell * 0.5), COLORS.lantern, geo);
   }
   ctx.globalAlpha = 1;
   if (world.flash > 0) {

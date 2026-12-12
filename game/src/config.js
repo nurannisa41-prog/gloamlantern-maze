@@ -12,11 +12,13 @@ export const VIEW = { width: 1280, height: 800 };
  * The three mazes of a run, smallest first. `cols`/`rows` are rooms; walls
  * live on the edges between rooms. `braid` is the share of dead ends opened
  * into loops (route choice), `lantern` is the fog reveal radius in cells.
+ * Reveal is wall-aware (light never leaks through a wall), so a radius just
+ * over 2 also sights two cells down an open corridor.
  */
 export const TIERS = [
-  { name: 'MAZE 1 · EMBER', cols: 11, rows: 8, braid: 0.10, lantern: 1.9 },
-  { name: 'MAZE 2 · GLOAM', cols: 15, rows: 11, braid: 0.14, lantern: 1.8 },
-  { name: 'MAZE 3 · DEEP', cols: 19, rows: 13, braid: 0.18, lantern: 1.7 },
+  { name: 'MAZE 1 · EMBER', cols: 11, rows: 8, braid: 0.10, lantern: 2.05 },
+  { name: 'MAZE 2 · GLOAM', cols: 15, rows: 11, braid: 0.14, lantern: 1.95 },
+  { name: 'MAZE 3 · DEEP', cols: 19, rows: 13, braid: 0.18, lantern: 1.85 },
 ];
 
 /** Score formula, printed verbatim on the results frame. */

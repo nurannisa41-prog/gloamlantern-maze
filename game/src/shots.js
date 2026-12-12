@@ -73,7 +73,7 @@ export function stageShot(name, world) {
     walk(world, toKey, 2);
     const toGate = shortestPath(world.maze, world.player, world.maze.gate, null);
     if (toGate) walk(world, toGate.slice(0, Math.max(2, Math.floor(toGate.length * 0.55))), 1);
-    world.message = 'KEY in hand. The GATE is ahead, past the fog.';
+    world.message = 'KEY in hand. GATE ahead, past fog.';
   } else if (name === 'climax') {
     clearTier(world, 2);
     clearTier(world, 3);
@@ -84,7 +84,7 @@ export function stageShot(name, world) {
     world.burst(world.maze.exit, '#ffb02e', 30);
     world.popup(world.player, 'EXIT AHEAD!');
     world.flash = 0.45;
-    world.message = 'Gate open, beacon in sight — three steps from out.';
+    world.message = 'Gate open — EXIT three steps on.';
   } else if (name === 'end') {
     clearTier(world, 2);
     clearTier(world, 3);
@@ -95,7 +95,7 @@ export function stageShot(name, world) {
     walk(world, routeToKey(world), 1);
     const onward = routeToExit(world);
     if (onward) walk(world, onward.slice(0, Math.max(3, Math.floor(onward.length * 0.30))), 0);
-    world.message = 'KEY in hand — GATE, then the EXIT beacon.';
+    world.message = 'KEY in hand — GATE, then EXIT.';
   }
   if (name !== 'climax') {
     // Staged frames show the run state, not a fading pickup popup.
