@@ -1,5 +1,9 @@
 # GLOAMLANTERN — 3 mazes · keys · timed escape
 
+[![make.fun · best-maze-game-20261212-1200](https://make.fun/badge/best-maze-game-20261212-1200.svg)](https://make.fun/bounties/best-maze-game-20261212-1200)
+[![rank](https://make.fun/badge/best-maze-game-20261212-1200/nurannisa41-prog/gloamlantern-maze/rank.svg)](https://make.fun/bounties/best-maze-game-20261212-1200/leaderboard)
+[![reward](https://make.fun/badge/best-maze-game-20261212-1200/nurannisa41-prog/gloamlantern-maze/reward.svg)](https://make.fun/bounties/best-maze-game-20261212-1200)
+
 A seeded maze-escape game in plain static files: no build step, no network,
 no dependencies. Clear three mazes against the clock. Each maze hides a
 **KEY**, a locked **GATE** that truly seals the way out, and an **EXIT**
